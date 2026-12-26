@@ -1,0 +1,28 @@
+name: nyx-store
+
+services:
+  server:
+    image: ${DOCKERHUB_USERNAME:-local}/nyx-store-server:${IMAGE_TAG:-latest}
+    build: ./server
+    init: true
+    environment:
+      PORT: 3000
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  client:
+    image: ${DOCKERHUB_USERNAME:-local}/nyx-store-client:${IMAGE_TAG:-latest}
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    environment:
+      API_URL: http://server:3000
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped

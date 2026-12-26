@@ -68,3 +68,37 @@ server/src
 ├── products/  categories/  cart/  orders/  auth/   (module, controller, service, dto)
 └── main.ts         /api prefix, validation, CORS, serves the built client
 ```
+
+## Docker and CI/CD (Lab 13)
+
+| Image | What is inside |
+|---|---|
+| `<username>/nyx-store-server` | NestJS API on port 3000 |
+| `<username>/nyx-store-client` | React build served by nginx, which forwards `/api` to the server |
+
+### Run with Docker
+
+```bash
+cp .env.example .env        # set DOCKERHUB_USERNAME
+docker compose up --build   # build here, or:
+docker compose pull && docker compose up --no-build   # use the Docker Hub images
+```
+
+Website: http://localhost:8080, API: http://localhost:3000/api
+
+### Pipeline (`.github/workflows/ci-cd.yml`)
+
+```
+push → build server + client → build images → run + smoke test → push to Docker Hub
+```
+
+Pull requests run everything except the push. Images are tagged `latest` and with the commit SHA.
+
+### GitHub secrets
+
+Add these in **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Value |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub username |
+| `DOCKERHUB_TOKEN` | Docker Hub access token with Read & Write permission |
