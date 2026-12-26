@@ -76,11 +76,20 @@ jobs:
         env:
           HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          # true when the value was saved in the Variables tab instead of Secrets
+          USER_IS_VARIABLE: ${{ vars.DOCKERHUB_USERNAME != '' }}
+          TOKEN_IS_VARIABLE: ${{ vars.DOCKERHUB_TOKEN != '' }}
         run: |
-          if [ -z "$HUB_USER" ] || [ -z "$HUB_TOKEN" ]; then
-            echo "::error::Add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in Settings > Secrets and variables > Actions"
-            exit 1
-          fi
+          missing=0
+          check() {
+            if [ -z "$2" ]; then
+              echo "::error::Repository secret $1 is missing or empty (saved as a variable instead: $3)"
+              missing=1
+            fi
+          }
+          check DOCKERHUB_USERNAME "$HUB_USER" "$USER_IS_VARIABLE"
+          check DOCKERHUB_TOKEN "$HUB_TOKEN" "$TOKEN_IS_VARIABLE"
+          exit $missing
 
       - name: Log in to Docker Hub
         if: github.event_name != 'pull_request' && (github.ref_name == 'lab13' || github.ref_name == 'main')
